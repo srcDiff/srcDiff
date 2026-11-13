@@ -171,22 +171,24 @@ void node::merge_attributes(const attribute_map & that) {
 
 bool node::is_equal(const node & node, bool ignore_pos_attr) const {
 
-    std::function<bool (const attribute_map_pair&, const attribute_map_pair&)> attr_compare =
-     [ignore_pos_attr](const attribute_map_pair& lhs, const attribute_map_pair& rhs) {
-        if(lhs.first != rhs.first) return lhs.first > rhs.first;
-        if(ignore_pos_attr && lhs.first.substr(0, 3) == "pos") return false;
-        if(lhs.second == rhs.second) return false;
-        if(!lhs.second.get_value())  return true;
-        if(!rhs.second.get_value())  return false;
-        return *lhs.second.get_value() > *rhs.second.get_value();
-    };
-
-    attribute_map attribute_diff;
-    std::set_symmetric_difference(attributes.begin(), attributes.end(), node.attributes.begin(), node.attributes.end(),
-                                  std::inserter(attribute_diff, attribute_diff.end()), attr_compare);
+    if(type != node.type) return false;
+    if(name != node.name) return false;
     // compare namespaces by uri so a srcML element never equals a diff:* element of the same name
-    bool same_namespace = ns == node.ns || (ns && node.ns && ns->get_uri() == node.ns->get_uri());
-    return type == node.type && name == node.name && same_namespace && content == node.content && attribute_diff.empty();
+    if(ns != node.ns && !(ns && node.ns && ns->get_uri() == node.ns->get_uri())) return false;
+    if(content != node.content) return false;
+
+    // both maps are sorted by the same key order, so walk them in lockstep
+    if(attributes.size() != node.attributes.size()) return false;
+    for(attribute_map::const_iterator lhs = attributes.begin(), rhs = node.attributes.begin();
+        lhs != attributes.end(); ++lhs, ++rhs) {
+        if(lhs->first != rhs->first) return false;
+        if(ignore_pos_attr && lhs->first.starts_with("pos")) continue;
+        if(lhs->second == rhs->second) continue;
+        if(!lhs->second.get_value() || !rhs->second.get_value()) return false;
+        if(*lhs->second.get_value() != *rhs->second.get_value()) return false;
+    }
+
+    return true;
 }
 
 
