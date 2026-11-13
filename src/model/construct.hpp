@@ -21,6 +21,8 @@
 #include <measurer.hpp>
 
 #include <optional>
+#include <cstdint>
+#include <vector>
 #include <memory>
 #include <span>
 
@@ -93,6 +95,13 @@ public:
 
 
     std::size_t hash() const;
+
+    /**
+     * Interned ids (srcML::node::interned_id) of the text a text_measurer compares
+     * for this construct, cached per important_only mode.  nullptr if some of that
+     * text can not be interned, in which case node comparison must be used.
+     */
+    const std::vector<std::uint32_t>* text_ids(bool important_only) const;
     virtual std::string to_string(bool skip_whitespace = false) const;
 
     std::shared_ptr<const construct> find_child(const std::string& name) const;
@@ -111,6 +120,14 @@ public:
     mutable std::optional<construct_list> child_constructs;
 
     mutable std::unordered_map<int, std::shared_ptr<srcdiff::measurer>> measures;
+
+    struct interned_text {
+        bool computed = false;
+        bool valid = false;
+        std::vector<std::uint32_t> ids;
+    };
+    // indexed by important_only
+    mutable interned_text interned_texts[2];
 
 public:
    // Differencing Rules

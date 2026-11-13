@@ -228,6 +228,17 @@ std::size_t construct::hash() const {
     return *hash_value;
 }
 
+const std::vector<std::uint32_t>* construct::text_ids(bool important_only) const {
+
+    interned_text & text = interned_texts[important_only];
+    if(!text.computed) {
+        text.computed = true;
+        text.valid = srcdiff::text_measurer::collect_interned_text(*this, important_only, text.ids);
+    }
+
+    return text.valid ? &text.ids : nullptr;
+}
+
 std::string construct::to_string(bool skip_whitespace) const {
 
     std::string str;

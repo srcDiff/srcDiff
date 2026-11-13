@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <iterator>
 #include <unordered_map>
+#include <mutex>
 
 #ifdef __MINGW32__
 #include <mingw32.hpp>
@@ -131,6 +132,8 @@ void node::merge(const node & that) {
 
 void node::merge_attributes(const attribute_map & that) {
 
+    interned = 0;
+
     attribute_map same_attributes;
     attribute_map original_attributes;
     attribute_map modified_attributes;
@@ -192,6 +195,39 @@ bool node::is_equal(const node & node, bool ignore_pos_attr) const {
 }
 
 
+std::uint32_t node::interned_id() const {
+
+    if(interned) return interned;
+
+    std::string key;
+    key.reserve(name.size() + (content ? content->size() : 0) + 16);
+    key += static_cast<char>('0' + type);
+    key += name;
+    key += '\0';
+    if(ns) {
+        key += '1';
+        key += ns->get_uri();
+    } else {
+        key += '0';
+    }
+    key += '\0';
+    if(content) {
+        key += '1';
+        key += *content;
+    } else {
+        key += '0';
+    }
+
+    static std::mutex interner_mutex;
+    static std::unordered_map<std::string, std::uint32_t> interner;
+
+    std::lock_guard<std::mutex> lock(interner_mutex);
+    std::unordered_map<std::string, std::uint32_t>::const_iterator citr
+        = interner.try_emplace(std::move(key), static_cast<std::uint32_t>(interner.size() + 1)).first;
+    interned = citr->second;
+    return interned;
+}
+
 bool node::operator==(const node & node) const {
     return is_equal(node);
 }
@@ -238,18 +274,22 @@ bool node::is_open_tag() const {
 
 void node::clear_attributes() {
     attributes.clear();
+    interned = 0;
 }
 
 void node::set_attributes(const attribute_map & input) {
     attributes = input;
+    interned = 0;
 }
 
 void node::emplace_attribute(const std::string & name, const attribute & attr) {
     attributes.emplace(name, attr);
+    interned = 0;
 }
 
 void node::set_type(node_type input) {
     type = input;
+    interned = 0;
 }
 
 void node::set_empty(bool input) {
@@ -270,10 +310,12 @@ void node::set_simple(bool input) {
 
 void node::set_content(std::optional<std::string> input) {
     content = input;
+    interned = 0;
 }
 
 void node::set_name(std::string input) {
     name = input;
+    interned = 0;
 }
 
 void node::set_move(int input) {

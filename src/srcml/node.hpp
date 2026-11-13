@@ -21,6 +21,7 @@
 #include <optional>
 #include <any>
 #include <functional>
+#include <cstdint>
 
 #include <libxml/xmlreader.h>
 #include <libxml/xmlwriter.h>
@@ -77,6 +78,12 @@ namespace srcML {
     void merge_attributes(const attribute_map & that);
 
     bool is_equal(const node & node, bool ignore_pos_attr = true) const;
+
+    /**
+     * An id such that two nodes without attributes compare equal (is_equal) exactly
+     * when their ids are equal.  Only valid when get_attributes() is empty.
+     */
+    std::uint32_t interned_id() const;
     bool operator==(const node & node) const;
     bool operator!=(const node & node) const;
 
@@ -111,6 +118,9 @@ namespace srcML {
     std::any user_data;
 
     unsigned short extra;
+
+    // 0 when not yet interned
+    mutable std::uint32_t interned = 0;
 
   };
 

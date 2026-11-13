@@ -14,6 +14,9 @@
 
 #include <construct.hpp>
 
+#include <cstdint>
+#include <vector>
+
 namespace srcdiff {
 
 class text_measurer : public measurer {
@@ -27,6 +30,8 @@ private:
     bool important_only;
     bool text_collected;
 
+    void allocate_text();
+
     void unigrams(construct & collected_set_original,
                   construct & collected_set_modified);
 
@@ -36,7 +41,9 @@ public:
                        const construct & set_modified,
                        bool important_only = true);
 
+    static void collect_all_text(const construct & set, construct & set_text);
     static void collect_text_element(const construct & set, construct & set_text);
+    static bool collect_interned_text(const construct & set, bool important_only, std::vector<std::uint32_t> & ids);
     void collect_text();
     void collect_important_text();
 

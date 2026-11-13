@@ -31,6 +31,7 @@ protected:
     int modified_len;
 
     void process_edit_script(const ses::edit_list& edits);
+    void process_edit_distance(int distance);
 
 public:
 

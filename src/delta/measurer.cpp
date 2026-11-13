@@ -132,4 +132,14 @@ void measurer::process_edit_script(const ses::edit_list& edits) {
 
 }
 
+void measurer::process_edit_distance(int distance) {
+
+    int common = (original_len + modified_len - distance) / 2;
+
+    a_original_difference = original_len - common;
+    a_modified_difference = modified_len - common;
+    a_similarity = common <= 0 ? 0 : common;
+
+}
+
 }
