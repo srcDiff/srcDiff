@@ -80,7 +80,7 @@ typedef nest::custom<"expr", "call", "operator", "literal", "name", "switch">
 
 typedef nest::custom<"function", "constructor", "destructor",
                      "function_decl", "constructor_decl", "destructor_decl",
-                     "decl_stmt", "typedef",
+                     "decl_stmt", "expr_stmt", "typedef",
                      "class", "struct", "union", "enum",
                      "class_decl", "struct_decl", "union_decl", "enum_decl">
         class_nest;
@@ -88,13 +88,13 @@ typedef nest::custom<"function", "constructor", "destructor",
 typedef nest::custom<"goto", "expr_stmt", "decl_stmt", "return", "comment", "block",
                      "if", "while", "for", "foreach", "else", "elseif", "switch", "do",
                      "try", "catch", "finally", "synchronized",
-                     "expr", "call", "operator", "literal", "continue", "break", "goto">
+                     "expr", "call", "operator", "literal", "continue", "break", "throw", "with", "goto">
         then_nest;
 
 typedef nest::custom<"goto", "expr_stmt", "decl_stmt", "return", "comment", "block",
                      "if_stmt", "if", "while", "for", "foreach", "switch", "do",
                      "try", "catch", "finally", "synchronized",
-                     "expr", "call", "operator", "literal", "continue", "break", "goto">
+                     "expr", "call", "operator", "literal", "continue", "break", "throw", "with", "goto">
         else_nest;
 
 typedef std::unordered_map<std::string_view, factory_function> factory_map_type;
@@ -191,11 +191,18 @@ factory_map_type factory_map = {
 
   // nest only
   {"try",      generate_factory<construct, nest::block>() },
+  {"with",     generate_factory<construct, nest::block>() },
   {"catch",    generate_factory<construct, nest::block>() },
   {"finally",  generate_factory<construct, nest::block>() },
 
   {"synchronized", generate_factory<construct, nest::block>() },
 
+
+  {"tuple",   generate_factory<construct, expr_nest>() },
+
+  // python
+  {"global",   generate_factory<construct, nest::rule_checker, convert::custom<"global", "nonlocal">>() },
+  {"nonlocal", generate_factory<construct, nest::rule_checker, convert::custom<"global", "nonlocal">>() },
 
   {"ternary", generate_factory<construct, nest::custom<"ternary", "call", "operator", "literal", "expr", "name">>() },
 

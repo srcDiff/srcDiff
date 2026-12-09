@@ -228,6 +228,17 @@ std::size_t construct::hash() const {
     return *hash_value;
 }
 
+const std::vector<std::uint32_t>* construct::text_ids(bool important_only) const {
+
+    interned_text & text = interned_texts[important_only];
+    if(!text.computed) {
+        text.computed = true;
+        text.valid = srcdiff::text_measurer::collect_interned_text(*this, important_only, text.ids);
+    }
+
+    return text.valid ? &text.ids : nullptr;
+}
+
 std::string construct::to_string(bool skip_whitespace) const {
 
     std::string str;
@@ -422,14 +433,45 @@ bool construct::is_matchable_impl(const construct & modified [[maybe_unused]]) c
 bool construct::is_match_similar(const construct & modified) const {
 
   if(*term(0) != *modified.term(0)) return false;
+  if(!term(0)->is_start()) return false;
 
-  srcdiff::text_measurer complete_measure(*this, modified, false);
-  complete_measure.compute();
+  /*
+    Equivalent to running a text_measurer over both constructs and checking
+    min_length() == similarity()
+  */
+  auto is_text = [](const std::shared_ptr<srcML::node> & node) {
+    return node->is_text() && !node->is_whitespace();
+  };
 
-  int min_size = complete_measure.min_length();
-  if(min_size == 0) return false;
+  auto text_count = [&is_text](const construct & set) {
+    std::size_t count = 0;
+    for(std::size_t i = 0; i < set.size(); ++i) {
+      if(is_text(set.term(i))) ++count;
+    }
+    return count;
+  };
 
-  return min_size == complete_measure.similarity();
+  std::size_t original_count = text_count(*this);
+  std::size_t modified_count = text_count(modified);
+  if(original_count == 0 || modified_count == 0) return false;
+
+  const construct & shorter = original_count <= modified_count ? *this : modified;
+  const construct & longer  = original_count <= modified_count ? modified : *this;
+
+  std::size_t shorter_pos = 0;
+  std::size_t remaining = std::min(original_count, modified_count);
+  for(std::size_t i = 0; i < longer.size() && remaining != 0; ++i) {
+    const std::shared_ptr<srcML::node> & longer_node = longer.term(i);
+    if(!is_text(longer_node)) continue;
+
+    while(!is_text(shorter.term(shorter_pos))) ++shorter_pos;
+    if(*shorter.term(shorter_pos) == *longer_node) {
+      ++shorter_pos;
+      --remaining;
+    }
+  }
+
+  return remaining == 0;
 
 }
 

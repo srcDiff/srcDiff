@@ -11,6 +11,7 @@
 
 
 #include <shortest_edit_script_utility.hpp>
+#include <edit_distance.hpp>
 #include <constants.hpp>
 
 #include <algorithm>
@@ -20,29 +21,37 @@ namespace srcdiff {
 
 text_measurer::text_measurer(const construct & set_original, const construct & set_modified, bool important_only) 
   : measurer(set_original, set_modified),
-    set_original_text(std::make_shared<construct>(set_original.nodes())),
-    set_modified_text(std::make_shared<construct>(set_modified.nodes())),
+    set_original_text(),
+    set_modified_text(),
     important_only(important_only),
     text_collected(false) {}
+
+void text_measurer::allocate_text() {
+
+  if(!set_original_text) set_original_text = std::make_shared<construct>(set_original.nodes());
+  if(!set_modified_text) set_modified_text = std::make_shared<construct>(set_modified.nodes());
+
+}
+
+void text_measurer::collect_all_text(const construct & set, construct & set_text) {
+
+  std::size_t length = set.size();
+
+  for(std::size_t i = 0; i < length; ++i) {
+    if(set.term(i)->is_text() && !set.term(i)->is_whitespace()) {
+      set_text.get_terms().push_back(set.get_terms().at(i));
+    }
+  }
+
+}
 
 void text_measurer::collect_text() {
 
   text_collected = true;
 
-  unsigned int olength = set_original.size();
-  unsigned int nlength = set_modified.size();
-
-  for(unsigned int i = 0; i < olength; ++i) {
-    if(set_original.term(i)->is_text() && !set_original.term(i)->is_whitespace()) {
-      set_original_text->get_terms().push_back(set_original.get_terms().at(i));
-    }
-  }
-
-  for(unsigned int i = 0; i < nlength; ++i) {
-    if(set_modified.term(i)->is_text() && !set_modified.term(i)->is_whitespace()) {
-      set_modified_text->get_terms().push_back(set_modified.get_terms().at(i));
-    }
-  }
+  allocate_text();
+  collect_all_text(set_original, *set_original_text);
+  collect_all_text(set_modified, *set_modified_text);
 
   original_len = set_original_text->size();
   modified_len = set_modified_text->size();
@@ -99,10 +108,37 @@ void text_measurer::collect_text_element(const construct & set, construct & set_
 
 }
  
+bool text_measurer::collect_interned_text(const construct & set, bool important_only, std::vector<std::uint32_t> & ids) {
+
+  construct set_text(set.nodes());
+  if(important_only) {
+    collect_text_element(set, set_text);
+  } else {
+    collect_all_text(set, set_text);
+  }
+
+  ids.reserve(set_text.size());
+  for(std::size_t i = 0; i < set_text.size(); ++i) {
+
+    // interned ids only stand in for node equality when there are no attributes
+    if(!set_text.term(i)->get_attributes().empty()) {
+      ids.clear();
+      return false;
+    }
+
+    ids.push_back(set_text.term(i)->interned_id());
+
+  }
+
+  return true;
+
+}
+
 void text_measurer::collect_important_text() {
 
   text_collected = true;
 
+  allocate_text();
   collect_text_element(set_original, *set_original_text);
   collect_text_element(set_modified, *set_modified_text);
 
@@ -168,6 +204,18 @@ void text_measurer::compute() {
   }
 
   if(!text_collected) {
+
+    // Only the edit distance between the two text sequences is needed.
+    const std::vector<std::uint32_t> * original_ids = set_original.text_ids(important_only);
+    const std::vector<std::uint32_t> * modified_ids = set_modified.text_ids(important_only);
+    if(original_ids && modified_ids) {
+
+      original_len = original_ids->size();
+      modified_len = modified_ids->size();
+      process_edit_distance(ses::edit_distance(*original_ids, *modified_ids));
+      return;
+
+    }
 
     if(important_only) {
       collect_important_text();

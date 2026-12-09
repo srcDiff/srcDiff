@@ -49,8 +49,8 @@ const void * shortest_edit_script_utility::construct_node_index(int index, const
 
 int shortest_edit_script_utility::node_compare(const void* node_one, const void* node_two, const void* context [[maybe_unused]]) {
 
-  const std::shared_ptr<srcML::node> original_node = *(const std::shared_ptr<srcML::node>*)node_one;
-  const std::shared_ptr<srcML::node> modified_node = *(const std::shared_ptr<srcML::node>*)node_two;
+  const std::shared_ptr<srcML::node>& original_node = *(const std::shared_ptr<srcML::node>*)node_one;
+  const std::shared_ptr<srcML::node>& modified_node = *(const std::shared_ptr<srcML::node>*)node_two;
 
   if(*original_node == *modified_node) return 0;
   return 1;

@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <iterator>
 #include <unordered_map>
+#include <mutex>
 
 #ifdef __MINGW32__
 #include <mingw32.hpp>
@@ -131,6 +132,8 @@ void node::merge(const node & that) {
 
 void node::merge_attributes(const attribute_map & that) {
 
+    interned = 0;
+
     attribute_map same_attributes;
     attribute_map original_attributes;
     attribute_map modified_attributes;
@@ -171,22 +174,59 @@ void node::merge_attributes(const attribute_map & that) {
 
 bool node::is_equal(const node & node, bool ignore_pos_attr) const {
 
-    std::function<bool (const attribute_map_pair&, const attribute_map_pair&)> attr_compare =
-     [ignore_pos_attr](const attribute_map_pair& lhs, const attribute_map_pair& rhs) {
-        if(lhs.first != rhs.first) return lhs.first > rhs.first;
-        if(ignore_pos_attr && lhs.first.substr(0, 3) == "pos") return false;
-        if(lhs.second == rhs.second) return false;
-        if(!lhs.second.get_value())  return true;
-        if(!rhs.second.get_value())  return false;
-        return *lhs.second.get_value() > *rhs.second.get_value();
-    };
+    if(type != node.type) return false;
+    if(name != node.name) return false;
+    // compare namespaces by uri so a srcML element never equals a diff:* element of the same name
+    if(ns != node.ns && !(ns && node.ns && ns->get_uri() == node.ns->get_uri())) return false;
+    if(content != node.content) return false;
 
-    attribute_map attribute_diff;
-    std::set_symmetric_difference(attributes.begin(), attributes.end(), node.attributes.begin(), node.attributes.end(),
-                                  std::inserter(attribute_diff, attribute_diff.end()), attr_compare);
-    return type == node.type && name == node.name && content == node.content && attribute_diff.empty();
+    // both maps are sorted by the same key order, so walk them in lockstep
+    if(attributes.size() != node.attributes.size()) return false;
+    for(attribute_map::const_iterator lhs = attributes.begin(), rhs = node.attributes.begin();
+        lhs != attributes.end(); ++lhs, ++rhs) {
+        if(lhs->first != rhs->first) return false;
+        if(ignore_pos_attr && lhs->first.starts_with("pos")) continue;
+        if(lhs->second == rhs->second) continue;
+        if(!lhs->second.get_value() || !rhs->second.get_value()) return false;
+        if(*lhs->second.get_value() != *rhs->second.get_value()) return false;
+    }
+
+    return true;
 }
 
+
+std::uint32_t node::interned_id() const {
+
+    if(interned) return interned;
+
+    std::string key;
+    key.reserve(name.size() + (content ? content->size() : 0) + 16);
+    key += static_cast<char>('0' + type);
+    key += name;
+    key += '\0';
+    if(ns) {
+        key += '1';
+        key += ns->get_uri();
+    } else {
+        key += '0';
+    }
+    key += '\0';
+    if(content) {
+        key += '1';
+        key += *content;
+    } else {
+        key += '0';
+    }
+
+    static std::mutex interner_mutex;
+    static std::unordered_map<std::string, std::uint32_t> interner;
+
+    std::lock_guard<std::mutex> lock(interner_mutex);
+    std::unordered_map<std::string, std::uint32_t>::const_iterator citr
+        = interner.try_emplace(std::move(key), static_cast<std::uint32_t>(interner.size() + 1)).first;
+    interned = citr->second;
+    return interned;
+}
 
 bool node::operator==(const node & node) const {
     return is_equal(node);
@@ -234,18 +274,22 @@ bool node::is_open_tag() const {
 
 void node::clear_attributes() {
     attributes.clear();
+    interned = 0;
 }
 
 void node::set_attributes(const attribute_map & input) {
     attributes = input;
+    interned = 0;
 }
 
 void node::emplace_attribute(const std::string & name, const attribute & attr) {
     attributes.emplace(name, attr);
+    interned = 0;
 }
 
 void node::set_type(node_type input) {
     type = input;
+    interned = 0;
 }
 
 void node::set_empty(bool input) {
@@ -266,10 +310,12 @@ void node::set_simple(bool input) {
 
 void node::set_content(std::optional<std::string> input) {
     content = input;
+    interned = 0;
 }
 
 void node::set_name(std::string input) {
     name = input;
+    interned = 0;
 }
 
 void node::set_move(int input) {
