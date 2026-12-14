@@ -31,6 +31,7 @@ private:
                       int original_pos, int modified_pos,
                       ses::edit_iterator& start_edits,
                       ses::edit_iterator& last_edits);
+    ses::edit_iterator following(ses::edit_iterator position);
     ses::edit_iterator correct_common_inner(ses::edit_iterator change_edit);
     ses::edit_iterator correct_common(ses::edit_iterator start_edit);
     std::shared_ptr<srcdiff::text_measurer> edit2measure(int original_offset, int modified_offset);
