@@ -21,7 +21,7 @@
       "generator": "Ninja",
       "cacheVariables": {
         "CMAKE_OSX_ARCHITECTURES": "x86_64;arm64",
-        "CMAKE_OSX_DEPLOYMENT_TARGET": "10.15",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "13.0",
         "CPACK_GENERATOR": "productbuild;TGZ;TBZ2",
         "CPACK_OUTPUT_FILE_PREFIX": "dist"
       }
