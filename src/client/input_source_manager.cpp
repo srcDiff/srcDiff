@@ -31,7 +31,7 @@ void input_source_manager::init() {
       for(const std::shared_ptr<input_source>& source : input_sources) {
          std::error_code error;
          if(!source->get_base_path().empty() && std::filesystem::equivalent(source->get_base_path(), options.output_filename, error)) {
-            throw std::string("Input source '" + source->get_base_path().native() + "' same as output filename");
+            throw std::string("Input source '" + source->get_base_path().string() + "' same as output filename");
          }
       }
    }
@@ -54,7 +54,7 @@ void input_source_manager::init() {
    if(options.output_options.url) {
       srcml_archive_set_url(options.archive, options.output_options.url->c_str());
    } else if(is_directory_pair) {
-      std::string url = input_sources.front()->get_base_path().native() + '|' + input_sources.back()->get_base_path().native();
+      std::string url = input_sources.front()->get_base_path().generic_string() + '|' + input_sources.back()->get_base_path().generic_string();
       srcml_archive_set_url(options.archive, url.c_str());
    }
 
@@ -149,8 +149,8 @@ void input_source_manager::process_directory(std::shared_ptr<input_source> origi
    // if exhausted source is_directory is false
    while(original_entry.is_directory() || modified_entry.is_directory()) {
 
-      std::optional<std::string> original_subpath = *original_source? original_entry.path().lexically_relative(original_source->get_base_path()) : std::optional<std::string>();
-      std::optional<std::string> modified_subpath = *modified_source? modified_entry.path().lexically_relative(modified_source->get_base_path()) : std::optional<std::string>();
+      std::optional<std::string> original_subpath = *original_source? original_entry.path().lexically_relative(original_source->get_base_path()).generic_string() : std::optional<std::string>();
+      std::optional<std::string> modified_subpath = *modified_source? modified_entry.path().lexically_relative(modified_source->get_base_path()).generic_string() : std::optional<std::string>();
 
       // don't report directories until processed all less-than files (equal in odd case where file and dir have same name)
       if(*original_source && !original_entry.is_directory() && original_subpath <= modified_subpath) break;
@@ -159,13 +159,13 @@ void input_source_manager::process_directory(std::shared_ptr<input_source> origi
       std::string original_input_str;
       std::string modified_input_str;
       if (!modified_entry.is_directory()) {
-         original_input_str = original_entry.path().native();
+         original_input_str = original_entry.path().generic_string();
 
          original_source->next();
          original_entry = original_source->entry();
 
       } else if(!original_entry.is_directory()) {
-         modified_input_str = modified_entry.path().native();
+         modified_input_str = modified_entry.path().generic_string();
 
          modified_source->next();
          modified_entry = modified_source->entry();      
@@ -173,8 +173,8 @@ void input_source_manager::process_directory(std::shared_ptr<input_source> origi
       } else if(original_subpath == modified_subpath) {
 
          // what if one is a dir and other is a file?
-         original_input_str = original_entry.path().native();
-         modified_input_str = modified_entry.path().native();
+         original_input_str = original_entry.path().generic_string();
+         modified_input_str = modified_entry.path().generic_string();
 
          original_source->next();
          original_entry = original_source->entry();
@@ -183,13 +183,13 @@ void input_source_manager::process_directory(std::shared_ptr<input_source> origi
          modified_entry = modified_source->entry();
 
       } else if(original_subpath < modified_subpath) {
-         original_input_str = original_entry.path().native();
+         original_input_str = original_entry.path().generic_string();
       
          original_source->next();
          original_entry = original_source->entry();
 
       } else {
-         modified_input_str = modified_entry.path().native();
+         modified_input_str = modified_entry.path().generic_string();
 
          modified_source->next();
          modified_entry = modified_source->entry();
@@ -210,8 +210,8 @@ srcml_unit* input_source_manager::process_file(std::shared_ptr<input_source> ori
    std::filesystem::directory_entry original_entry  = original_source? original_source->entry() : std::filesystem::directory_entry();
    std::filesystem::directory_entry modified_entry  = modified_source? modified_source->entry() : std::filesystem::directory_entry();
 
-   std::optional<std::string> original_subpath = *original_source? original_entry.path().lexically_relative(original_source->get_base_path()) : std::optional<std::string>();
-   std::optional<std::string> modified_subpath = *modified_source? modified_entry.path().lexically_relative(modified_source->get_base_path()) : std::optional<std::string>();
+   std::optional<std::string> original_subpath = *original_source? original_entry.path().lexically_relative(original_source->get_base_path()).generic_string() : std::optional<std::string>();
+   std::optional<std::string> modified_subpath = *modified_source? modified_entry.path().lexically_relative(modified_source->get_base_path()).generic_string() : std::optional<std::string>();
 
    std::shared_ptr<abstract_input_stream> original_stream = original_source->stream();
    std::shared_ptr<abstract_input_stream> modified_stream = modified_source->stream();
@@ -219,20 +219,20 @@ srcml_unit* input_source_manager::process_file(std::shared_ptr<input_source> ori
    const char* language = srcml_archive_get_language(options.archive);
    if(original_subpath == modified_subpath) {
 
-      language = language? language : srcml_archive_check_extension(options.archive, original_entry.path().native().c_str());
+      language = language? language : srcml_archive_check_extension(options.archive, original_entry.path().generic_string().c_str());
 
       original_source->next();
       modified_source->next();
    } else if(!modified_subpath || (original_subpath && original_subpath < modified_subpath)) {
 
-      language = language? language : srcml_archive_check_extension(options.archive, original_entry.path().native().c_str());
+      language = language? language : srcml_archive_check_extension(options.archive, original_entry.path().generic_string().c_str());
 
       original_source->next();
       modified_subpath = std::optional<std::string>();
       modified_stream = std::make_shared<input_stream_base>(std::optional<std::string>());
    } else {   
 
-      language = language? language : srcml_archive_check_extension(options.archive, modified_entry.path().native().c_str());
+      language = language? language : srcml_archive_check_extension(options.archive, modified_entry.path().generic_string().c_str());
 
       original_subpath = std::optional<std::string>();
       original_stream = std::make_shared<input_stream_base>(std::optional<std::string>());
@@ -242,10 +242,10 @@ srcml_unit* input_source_manager::process_file(std::shared_ptr<input_source> ori
    if(show_input) {
       if(!language) {
          ++input_skipped;
-         std::cout << "- " << (original_subpath? original_entry.path().native() : "") << '|' << (modified_subpath? modified_entry.path().native() : "") << '\n';
+         std::cout << "- " << (original_subpath? original_entry.path().generic_string() : "") << '|' << (modified_subpath? modified_entry.path().generic_string() : "") << '\n';
       } else {
          ++input_count;
-         std::cout << input_count << " " << (original_subpath? original_entry.path().native() : "") << '|' << (modified_subpath? modified_entry.path().native() : "") << '\n';
+         std::cout << input_count << " " << (original_subpath? original_entry.path().generic_string() : "") << '|' << (modified_subpath? modified_entry.path().generic_string() : "") << '\n';
       }
    }
 
@@ -292,11 +292,11 @@ void input_source_manager::consume() {
       input_sources.pop_front();
 
       if(original_source->is_missing() && modified_source->is_missing()) {
-         throw std::string("Input sources '" + original_source->get_base_path().native() + "' and '" + modified_source->get_base_path().native() + "' could not be opened");
+         throw std::string("Input sources '" + original_source->get_base_path().string() + "' and '" + modified_source->get_base_path().string() + "' could not be opened");
       } else if(original_source->is_missing()) {
-         throw std::string("Input source '" + original_source->get_base_path().native() + "' could not be opened");
+         throw std::string("Input source '" + original_source->get_base_path().string() + "' could not be opened");
       } else if(modified_source->is_missing()) {
-         throw std::string("Input source '" + modified_source->get_base_path().native() + "' could not be opened");
+         throw std::string("Input source '" + modified_source->get_base_path().string() + "' could not be opened");
       }
 
       process_directory(original_source, modified_source);
@@ -307,11 +307,11 @@ void input_source_manager::consume() {
    } else {
 
       if(original_source->is_missing()) {
-         throw std::string("Input source '" + original_source->get_base_path().native() + "' could not be opened");
+         throw std::string("Input source '" + original_source->get_base_path().string() + "' could not be opened");
       }
 
       srcml_archive* read_archive = srcml_archive_create();
-      srcml_archive_read_open_filename(read_archive, original_source->get_base_path().native().c_str());
+      srcml_archive_read_open_filename(read_archive, original_source->get_base_path().string().c_str());
       srcdiff_unit = srcml_archive_read_unit(read_archive);
       srcml_archive_close(read_archive);
       srcml_archive_free(read_archive);
