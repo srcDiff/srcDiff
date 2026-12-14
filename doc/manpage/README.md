@@ -1,16 +1,7 @@
 Documentation
 -------------
 
-To generate the man pages for srcml:
+There are no manpages yet for srcDiff.
 
-1. Install `ronn` via:
-
-```
-gem install ronn
-```
-
-2. In the build directory
-
-```
-cmake ../srcML -DBUILD_CLIENT_DOC=ON
-```
+* `srcdiff.xml` is the DocBook source of the old srcdiff man page. However it appears
+to be out of date and in need an update.

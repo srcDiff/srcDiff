@@ -126,19 +126,26 @@ ses::edit_iterator edit_corrector::correct_common_inner(ses::edit_iterator chang
 
 }
 
+ses::edit_iterator edit_corrector::following(ses::edit_iterator position) {
+
+    // stepping past the end deliberately starts over
+    return position == edits.end() ? edits.begin() : std::next(position);
+
+}
+
 ses::edit_iterator edit_corrector::correct_common(ses::edit_iterator start_edit) {
 
     ses::edit_iterator current = start_edit;
 
     if(current->operation == ses::CHANGE) {
-        current = ++correct_common_inner(current);
+        current = following(correct_common_inner(current));
     } else {
-        ++current;
+        current = following(current);
     }
 
-    ++current;
+    current = following(current);
 
-    if(current->operation == ses::CHANGE) {
+    if(current != edits.end() && current->operation == ses::CHANGE) {
         current = correct_common_inner(current);
     } else if(current != edits.end()) {
         ++current;
@@ -176,7 +183,7 @@ std::shared_ptr<text_measurer> edit_corrector::edit2measure(int original_offset,
 void edit_corrector::correct() {
 
     // wrongly matched common correction
-    for(ses::edit_iterator edit = edits.begin(); edit != edits.end(); ++edit) {
+    for(ses::edit_iterator edit = edits.begin(); edit != edits.end(); edit = following(edit)) {
 
         bool is_change_before = edit->operation == ses::CHANGE;
 

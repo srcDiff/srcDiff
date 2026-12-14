@@ -53,10 +53,11 @@ foreach(LIBRARY_TYPE IN ITEMS static shared)
     set(TEST_NAME test_header_${LIBRARY_TYPE})
     add_executable(${TEST_NAME} ${LIBRARY_TEST_DIR}/test_header.c)
     # link the library file like an outside program would, so the library's own link dependencies are not added
-    target_link_libraries(${TEST_NAME} $<TARGET_FILE:srcdiff_${LIBRARY_TYPE}> srcML::LibsrcML LibXml2::LibXml2 Threads::Threads)
+    target_link_libraries(${TEST_NAME} $<TARGET_LINKER_FILE:srcdiff_${LIBRARY_TYPE}> srcML::LibsrcML LibXml2::LibXml2 Threads::Threads)
     add_dependencies(${TEST_NAME} srcdiff_${LIBRARY_TYPE})
     set_target_properties(${TEST_NAME} PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
                                                   LINKER_LANGUAGE CXX
+                                                  BUILD_RPATH ${CMAKE_BINARY_DIR}/bin
                                                   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
     if(NOT MSVC)
         target_compile_options(${TEST_NAME} PRIVATE -Wall -Wextra -Wstrict-prototypes -pedantic-errors)

@@ -12,6 +12,11 @@
 
 #include <string>
 
+// <windows.h> defines DELETE as a macro
+#ifdef DELETE
+#undef DELETE
+#endif
+
 namespace srcdiff {
 
 enum operation : int {

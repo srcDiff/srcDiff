@@ -5,7 +5,7 @@
 #
 #  This file is part of the srcDiff translator.
 
-find_package(Boost CONFIG REQUIRED)
+find_package(Boost REQUIRED)
 
 # add tests
 add_unit_test(test_shortest_edit_script.cpp Boost::headers)

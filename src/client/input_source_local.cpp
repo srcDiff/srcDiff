@@ -73,7 +73,7 @@ std::shared_ptr<input_stream_base> input_source_local::stream() {
 std::shared_ptr<input_stream_base> input_source_local::file() {
   assert(!input_cache.back().is_directory());
 
-  const std::string& path = input_cache.back().path().native();
+  const std::string& path = input_cache.back().path().generic_string();
 
   // throw instead?
   const char* language_string = get_language(path);
@@ -83,7 +83,7 @@ std::shared_ptr<input_stream_base> input_source_local::file() {
 }
 
 std::shared_ptr<input_stream_base> input_source_local::directory() {
-  std::string path = input_cache.back().path().native();
+  std::string path = input_cache.back().path().generic_string();
   return std::make_shared<input_stream<input_source_local>>(*this, path, archive, nullptr);
 }
 

@@ -8,7 +8,7 @@
 #
 # Build for model unit tests 
 
-find_package(Boost CONFIG REQUIRED)
+find_package(Boost REQUIRED)
 
 # add tests
 file(GLOB TEST_FILES *.cpp)

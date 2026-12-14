@@ -10,6 +10,8 @@
 #ifndef INCLUDED_SRCDIFF_INPUT_LOCAL_UTILITIES_HPP
 #define INCLUDED_SRCDIFF_INPUT_LOCAL_UTILITIES_HPP
 
+#include <srcml.h> /* ssize_t */
+
 #include <fstream>
 
 namespace srcdiff {

@@ -109,7 +109,7 @@ cd build/bin
 ```
 
 #### Alternative: Compile with MSVC
-You can also build srcDiff with Microsoft's compiler and build tools. First, ensure you have installed Visual Studio 2026 with C++ development tools from [Microsoft's website](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-notes).
+You can also build srcDiff with Microsoft's compiler and build tools. The preset uses the Visual Studio 18 2026 generator, which needs CMake 4.2 or newer. First, ensure you have installed Visual Studio 2026 with C++ development tools from [Microsoft's website](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-notes).
 
 Then, configure and run the build using the MSVC preset:
 
