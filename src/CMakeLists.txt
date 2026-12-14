@@ -46,15 +46,9 @@ target_link_libraries(srcsax-objects PRIVATE LibXml2::LibXml2)
 # 
 macro(build_library LIBRARY_NAME LIBRARY_TYPE LIBRARY_OUTPUT_NAME)
 
-    if(NOT "${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
-        add_library(${LIBRARY_NAME} ${LIBRARY_TYPE} $<TARGET_OBJECTS:shortest_edit_script> 
+    add_library(${LIBRARY_NAME} ${LIBRARY_TYPE} $<TARGET_OBJECTS:shortest_edit_script> 
         $<TARGET_OBJECTS:srcml> $<TARGET_OBJECTS:delta-module> $<TARGET_OBJECTS:library> $<TARGET_OBJECTS:model> $<TARGET_OBJECTS:nest> $<TARGET_OBJECTS:convert> $<TARGET_OBJECTS:project>
         $<TARGET_OBJECTS:view>)
-    else()
-        add_library(${LIBRARY_NAME} ${LIBRARY_TYPE} $<TARGET_OBJECTS:shortest_edit_script> 
-        $<TARGET_OBJECTS:srcml> $<TARGET_OBJECTS:delta-module> $<TARGET_OBJECTS:model> $<TARGET_OBJECTS:nest> $<TARGET_OBJECTS:convert> $<TARGET_OBJECTS:project>
-        $<TARGET_OBJECTS:view>)
-    endif()
 
     if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
         set_target_properties(${LIBRARY_NAME} PROPERTIES OUTPUT_NAME ${LIBRARY_OUTPUT_NAME} LINK_FLAGS_DEBUG "/SAFESEH:NO")

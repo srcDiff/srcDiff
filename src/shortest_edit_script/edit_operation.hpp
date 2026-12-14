@@ -10,6 +10,11 @@
 #ifndef INCLUDED_EDIT_OPERATION_HPP
 #define INCLUDED_EDIT_OPERATION_HPP
 
+// <windows.h> defines DELETE as a macro
+#ifdef DELETE
+#undef DELETE
+#endif
+
 namespace ses {
 
 enum edit_operation { COMMON, DELETE, INSERT, CHANGE };
